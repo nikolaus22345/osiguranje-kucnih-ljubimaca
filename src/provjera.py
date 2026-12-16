@@ -9,6 +9,8 @@ cfg = json.load(open(os.path.join(HERE, "config.json"), encoding="utf-8"))
 problems, notes = [], []
 
 for key, label, ph in [("phone_display", "telefon", "000 0000"), ("email", "e-pošta", "example.hr"), ("legal_name", "naziv obrta", "u osnivanju"), ("oib", "OIB", "u postupku")]:
+    if key in ("phone_display", "email") and not cfg.get("show_contact", True):
+        continue  # kontakt se ne prikazuje, pa placeholder nije problem
     if ph in str(cfg.get(key, "")):
         problems.append(f"config.json › {key} ({label}) je još privremen: {cfg.get(key)!r}")
 if not cfg.get("form_endpoint"):
@@ -26,10 +28,11 @@ for f in sorted(files):
     rel = os.path.relpath(f, SITES)
     if "example.hr" in t or "000 0000" in t:
         problems.append(f"{rel}: u stranici su još privremeni kontakt podaci")
-    for tag in ("<title>", 'rel="canonical"', 'name="description"', "application/ld+json"):
+    pravna = 'content="noindex,follow"' in t  # politika privatnosti / kolačići
+    for tag in ("<title>", 'rel="canonical"', 'name="description"') + (() if pravna else ("application/ld+json",)):
         if tag not in t:
             problems.append(f"{rel}: nedostaje {tag}")
-    if cfg.get("mode", "info") == "info" and "infobar" not in t:
+    if cfg.get("mode", "info") == "info" and "infobar" not in t and not pravna:
         problems.append(f"{rel}: nema trake 'Samo informativno' (pokreni generator ponovno)")
     if re.search(r"Zatraži ponudu|Zatražite ponudu", t) and cfg.get("mode", "info") == "info":
         problems.append(f"{rel}: u informativnom načinu ostalo je 'Zatraži ponudu'")

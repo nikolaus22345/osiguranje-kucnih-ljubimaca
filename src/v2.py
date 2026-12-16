@@ -68,6 +68,8 @@ def sets_for(keys, extra=()):
 # ---------- osnovni dijelovi ----------
 def head2(site, title, desc, canon_url, kw, og_alt, pref, css, fonts, themecolor):
     base = CFG["domains"][site["key"]]
+    gsc = CFG.get("google_site_verification", "")
+    gsc_meta = f'<meta name="google-site-verification" content="{e(gsc)}">\n' if gsc else ""
     preload = "".join(f'<link rel="preload" as="font" type="font/woff2" href="{pref}fonts/{f}" crossorigin>' for f in site["preload"])
     return f'''<!doctype html>
 <html lang="hr">
@@ -78,7 +80,7 @@ def head2(site, title, desc, canon_url, kw, og_alt, pref, css, fonts, themecolor
 <meta name="description" content="{e(desc)}">
 <meta name="keywords" content="{e(kw)}">
 <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
-<meta name="author" content="{e(site['name'])}">
+{gsc_meta}<meta name="author" content="{e(site['name'])}">
 <meta name="geo.region" content="HR"><meta name="geo.placename" content="{e(CFG['city'])}">
 <meta name="theme-color" content="{themecolor}">
 <link rel="canonical" href="{canon_url}">
