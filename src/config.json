@@ -23,5 +23,6 @@
   "ljubimci",
   "dronovi"
  ],
- "show_contact": false
+ "show_contact": false,
+ "analytics_ga4": ""
 }

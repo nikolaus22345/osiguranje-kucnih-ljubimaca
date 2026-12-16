@@ -10,6 +10,7 @@ def _or_phone():
 from v2css import BASE_CSS, font_faces
 from wizard2 import gen_js2, WIZ2_CSS
 import infomode
+import legalpages as LP
 import niche_art as A
 
 Q, C, M, T, N = B.Q, B.C, B.M, B.T, B.N
@@ -387,10 +388,14 @@ def build_niche(key):
     body += f'<section class="soft" id="faq"><div class="wrap" style="max-width:860px"><div class="sec-head"><h2>Česta pitanja</h2></div>{faq_html(n["faqs"])}</div></section>'
     f_h, f_p = n["final"]
     body += f'<section><div class="wrap"><div class="final"><h2>{e(f_h)}</h2><p>{e(f_p)}</p><button type="button" class="btn" data-open="{n["setkey"]}">{"Zatraži ponudu" if ti else "Zatražite ponudu"}</button></div></div></section>\n'
-    foot_links = '<h3>Na stranici</h3><a href="#pokrica">Pokrića</a><a href="#vodic">Vodič</a><a href="#faq">Česta pitanja</a><a href="#privatnost">Privatnost</a>'
-    body += footer2(site, foot_links, tone, "", "")
+    foot_links = ('<h3>Na stranici</h3><a href="#pokrica">Pokrića</a><a href="#vodic">Vodič</a><a href="#faq">Česta pitanja</a><a href="#privatnost">Pravne informacije</a>'
+                  '<a href="politika-privatnosti/">Politika privatnosti</a><a href="kolacici/">Kolačići</a>'
+                  + ('<button type="button" class="cc-set">Postavke kolačića</button>' if LP.has_analytics(CFG) else ''))
+    js_extra = LP.adapt(LP.consent_js(CFG["analytics_ga4"], "politika-privatnosti/", "kolacici/"), tone) if LP.has_analytics(CFG) else ""
+    body += footer2(site, foot_links, tone, "", js_extra)
     open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(infomode.finalize(page + body))
     write_sitemap(key, d)
+    build_legal_pages(key, n, d, site, css, tone)
     # OG
     og_fd = n["fonts"][0][0]
     og = (f'<div style="width:1200px;height:630px;position:relative;font-family:\'{og_fd}\',sans-serif;color:#fff;background:{ {"dronovi":"#0A1224","ljubimci":"#E8573B","satovi":"#0A1F17","romobili":"#C8FF3D","apartmani":"#0F6B80"}[key] }">'
@@ -399,6 +404,26 @@ def build_niche(key):
           f'<div style="position:absolute;left:70px;top:235px;width:920px;font-size:86px;line-height:1.02;font-weight:700;letter-spacing:-2px;color:{"#14101F" if key=="romobili" else "#fff"}">{e(n["og"])}</div>'
           f'<div style="position:absolute;left:70px;bottom:60px;font-size:34px;font-weight:600;opacity:.9;color:{"#14101F" if key=="romobili" else "#fff"}">{e(n["ogsub"])}</div></div>')
     make_og(d, og, font_faces("file://" + HERE + "/assets/", n["fonts"]))
+
+
+def build_legal_pages(key, n, d, site, css, tone):
+    """Politika privatnosti i politika kolačića (isti dizajn i fontovi kao glavna stranica)."""
+    canon = CFG["domains"][key]
+    pages = [("politika-privatnosti", "Politika privatnosti", "Koje osobne podatke obrađuje stranica, zašto i koja prava imaš.", LP.privacy_html),
+             ("kolacici", "Politika kolačića", "Koristi li stranica kolačiće i kako upravljati privolom.", LP.cookies_html)]
+    ff = font_faces("../", n["fonts"])
+    for slug, title, desc, fn in pages:
+        os.makedirs(os.path.join(d, slug), exist_ok=True)
+        page = head2(site, f"{title} | {n['name']}", LP.adapt(desc, tone), f"{canon}/{slug}/", n["kw"], title, "../", css + LP.LEGAL_CSS, ff, n["theme"])
+        page += '</head>\n'
+        page = page.replace('<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">', '<meta name="robots" content="noindex,follow">')
+        body = (f'<body>\n<a class="skip" href="#main">Preskoči na sadržaj</a>\n<header class="hdr"><div class="wrap nav"><a class="logo" href="../" aria-label="{e(n["name"])} – početna">{n["logo"](44)}{n["wm"]}</a></div></header>\n'
+                f'<main id="main"><section class="lg"><div class="wrap"><a class="lgb" href="../">← Natrag na početnu</a>{LP.adapt(fn(CFG, n["name"], canon), tone)}</div></section></main>\n'
+                f'<footer><div class="wrap"><div class="fl"><a href="../politika-privatnosti/">Politika privatnosti</a><a href="../kolacici/">Kolačići</a>'
+                + ('<button type="button" class="cc-set">Postavke kolačića</button>' if LP.has_analytics(CFG) else '') + '</div>'
+                f'<div class="legal">Stranica je isključivo informativne naravi. © {__import__("datetime").date.today().year}</div></div></footer>\n'
+                + (LP.adapt(LP.consent_js(CFG["analytics_ga4"], "../politika-privatnosti/", "../kolacici/"), tone) if LP.has_analytics(CFG) else "") + '</body></html>')
+        open(os.path.join(d, slug, "index.html"), "w", encoding="utf-8").write(page + body)
 
 
 def prune_fonts():
