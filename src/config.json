@@ -1,0 +1,26 @@
+{
+ "brand": "Svijet osiguranja",
+ "legal_name": "Obrt za zastupanje u osiguranju (u osnivanju)",
+ "street": "Poranovska cesta 81a",
+ "city": "Zagreb",
+ "postal": "10000",
+ "phone_display": "+385 00 000 0000",
+ "phone_tel": "+385000000000",
+ "email": "info@example.hr",
+ "form_endpoint": "",
+ "oib": "u postupku registracije",
+ "hanfa": "upis u registar Hanfa u tijeku",
+ "domains": {
+  "main": "https://www.svijetosiguranja.hr",
+  "dronovi": "https://www.osiguranje-drona.com",
+  "ljubimci": "https://www.osiguranje-kucnih-ljubimaca.com",
+  "satovi": "https://www.osiguranje-satova.hr",
+  "romobili": "https://www.osiguranje-e-romobila.hr",
+  "apartmani": "https://www.osiguranje-apartmana.hr"
+ },
+ "mode": "info",
+ "aktivne_stranice": [
+  "ljubimci",
+  "dronovi"
+ ]
+}
