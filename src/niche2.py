@@ -2,7 +2,11 @@
 """Nišne stranice v2: svaka ima vlastitu publiku, ton, paletu, font, hero i 'potpisnu' sekciju."""
 import json, os, shutil
 import v2
-from v2 import B, ui, e, CFG, HERE, OUT, faq_html, footer2, head2, phone_link, form_card, make_og, write_assets, write_sitemap
+from v2 import B, ui, e, CFG, HERE, OUT, faq_html, footer2, head2, phone_link, has_contact, form_card, make_og, write_assets, write_sitemap
+
+def _or_phone():
+    if not has_contact(): return ""
+    return f' ili nazovi <a href="tel:{CFG["phone_tel"]}"><strong>{e(CFG["phone_display"])}</strong></a>'
 from v2css import BASE_CSS, font_faces
 from wizard2 import gen_js2, WIZ2_CSS
 import infomode
@@ -157,7 +161,7 @@ body{background:var(--bg);font-size:17.5px}.wm{font-weight:600}
 <p class="lead">Nezgode i bolesti ne najavljuju se, a račun dolazi odmah. Odaberi koga osiguravaš pa ćemo ti objasniti što polica pokriva, a što ne.</p>
 <div class="qp"><span class="qh">Koga želiš zaštititi?</span></div><div class="spw"><button type="button" class="sp" data-open="ljubimci" {pre("Vrsta ljubimca", "Pas", "vrsta")}>{A.dog_face("#FFE8C7")}<span>Pas<small>odgovornost i liječenje</small></span></button>
 <button type="button" class="sp" data-open="ljubimci" {pre("Vrsta ljubimca", "Mačka", "vrsta")}>{A.cat_face("#D7F1EA")}<span>Mačka<small>nezgode i bolesti</small></span></button></div>
-<p class="or">Imaš drugog ljubimca? <button type="button" data-open="ljubimci" {pre("Vrsta ljubimca", "Drugi ljubimac", "vrsta")}>Klikni ovdje</button> ili nazovi <a href="tel:{CFG["phone_tel"]}"><strong>{e(CFG["phone_display"])}</strong></a>.</p></div><div class="nh-a">{A.pets_scene()}</div></div></section>''',
+<p class="or">Imaš drugog ljubimca? <button type="button" data-open="ljubimci" {pre("Vrsta ljubimca", "Drugi ljubimac", "vrsta")}>Klikni ovdje</button>{_or_phone()}.</p></div><div class="nh-a">{A.pets_scene()}</div></div></section>''',
  trust=[("doc", "Objašnjeno bez sitnih slova"), ("calendar", "Čekanja (karence) jasno navedena"), ("paw", "Odgovornost vlasnika i liječenje"), ("clock", "Ponuda bez obveze")],
  sig=lambda: f'''<section class="sg" id="pokriva"><div class="wrap"><div class="sec-head"><h2>Što polica obično pokriva, a što ne</h2><p>Svaka polica je drugačija, zato ovdje pišemo što provjeravamo prije nego išta ponudimo.</p></div>
 <div class="yn"><div class="yes"><h3>Obično je pokriveno</h3><ul><li>Liječenje nakon nezgode: lomovi, ozljede, trovanja</li><li>Operacije i hospitalizacija nakon pokrivenog događaja</li><li>Lijekovi i kontrole vezane uz pokriveni događaj</li><li>Odgovornost vlasnika za štetu koju ljubimac nanese drugima</li><li>Kod nekih polica: bolesti, uginuće i eutanazija</li></ul></div>
@@ -376,7 +380,7 @@ def build_niche(key):
     body += (f'<section id="kako"><div class="wrap"><div class="sec-head"><h2>{"Do ponude u tri koraka"}</h2><p>{"Bez čekaonica, bez papirologije na početku."}</p></div>{steps3(n["steps"])}</div></section>')
     a_h, a_p, a_t = n["ask"]
     body += (f'<section class="ask"><div class="wrap"><div><h2>{e(a_h)}</h2><p class="lead" style="margin-bottom:0">{e(a_p)}</p><ul class="ticks" style="margin-top:22px">'
-             + "".join(f"<li>{e(x)}</li>" for x in a_t) + f'</ul><div class="after">{"Radije telefonom? Nazovi" if ti else "Radije telefonom? Nazovite"} <a href="tel:{CFG["phone_tel"]}"><strong>{e(CFG["phone_display"])}</strong></a>, pon–pet 9–17 h.</div></div>{form_card(n["setkey"])}</div></section>')
+             + "".join(f"<li>{e(x)}</li>" for x in a_t) + f'</ul>' + (f'<div class="after">{"Radije telefonom? Nazovi" if ti else "Radije telefonom? Nazovite"} <a href="tel:{CFG["phone_tel"]}"><strong>{e(CFG["phone_display"])}</strong></a>, pon–pet 9–17 h.</div>' if has_contact() else '') + f'</div>{form_card(n["setkey"])}</div></section>')
     body += (f'<section id="vodic"><div class="wrap two"><div class="prose">' + "".join(f"<h2>{e(h)}</h2><p>{e(p)}</p>" for h, p in n["prose"]) + '</div>'
              f'<div><h3 style="margin-bottom:14px">{e(n["guideH"])}</h3><div class="tbl-wrap"><table class="cmp"><thead><tr><th>{e(n["tbl"][0])}</th><th>{e(n["tbl"][1])}</th></tr></thead><tbody>'
              + "".join(f"<tr><td>{e(a)}</td><td>{e(b)}</td></tr>" for a, b in n["table"]) + f'</tbody></table></div><p class="note" style="margin-top:18px">Opći pregled, ne ponuda. Konkretna pokrića, isključenja i cijene određuju se ugovorom o osiguranju s odabranim društvom.</p></div></div></section>')

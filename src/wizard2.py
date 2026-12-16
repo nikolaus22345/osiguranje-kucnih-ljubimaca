@@ -50,8 +50,8 @@ function mount(root){
  function infoEnd(total){root.appendChild(head(total,total));root.appendChild(h('h2','wz-t',T.iT));root.appendChild(h('p','wz-s',T.iS));
   var ul=h('ul','wz-ul');T.iL.forEach(function(x){ul.appendChild(h('li',null,x))});root.appendChild(ul);
   var sm=document.createElement('details');sm.className='wz-det';sm.appendChild(h('summary',null,T.sumT));sm.appendChild(h('pre',null,pre.concat(ans).map(function(x){return x.q+' → '+x.a}).join('\n')));root.appendChild(sm);
-  var nb=h('div','wz-notify');nb.appendChild(h('h3',null,T.nT));nb.appendChild(h('p','wz-s',T.nS));
-  var b=h('button','wz-go wz-ghost',T.nB);b.type='button';b.onclick=function(){nb.innerHTML='';nb.appendChild(h('h3',null,T.nT));cform(nb)};nb.appendChild(b);root.appendChild(nb);
+  if(CFG.endpoint){var nb=h('div','wz-notify');nb.appendChild(h('h3',null,T.nT));nb.appendChild(h('p','wz-s',T.nS));
+  var b=h('button','wz-go wz-ghost',T.nB);b.type='button';b.onclick=function(){nb.innerHTML='';nb.appendChild(h('h3',null,T.nT));cform(nb)};nb.appendChild(b);root.appendChild(nb)}
   var r=h('button','wz-skip',T.again);r.type='button';r.onclick=function(){i=0;ans=[];if(picker){set=null}draw()};root.appendChild(r)}
  function cform(box){var f=document.createElement('form');f.noValidate=true;
   function fld(l,type,ph,ac){var w=h('label','wz-l',l);var x=h('input','wz-in');x.type=type;x.placeholder=ph;x.autocomplete=ac;w.appendChild(x);f.appendChild(w);return x}
@@ -68,7 +68,7 @@ function mount(root){
  function send(c,btn){var lines=CFG.info?[]:pre.concat(ans).map(function(x){return x.q+' → '+x.a}),sub=(CFG.info?'Obavijest o pokretanju: ':'Upit: ')+(set.label)+' ('+CFG.site+')',
    body='Vrsta: '+set.label+(CFG.info?'':'\n\n'+lines.join('\n'))+'\n\nKontakt: '+[c.n,c.e,c.t].filter(Boolean).join(' | ');
   function done(auto){root.innerHTML='';var d=h('div','wz-done');d.appendChild(h('div','wz-ok','✓'));d.appendChild(h('h2','wz-t',T.dT));d.appendChild(h('p','wz-s',T.dS.replace('{x}',c.e||c.t)));
-   if(!auto){var a=h('a','wz-go',T.mail);a.href='mailto:'+CFG.email+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);d.appendChild(a)}
+   if(!auto&&CFG.email){var a=h('a','wz-go',T.mail);a.href='mailto:'+CFG.email+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);d.appendChild(a)}
    var det=document.createElement('details');det.className='wz-det';det.appendChild(h('summary',null,T.det));det.appendChild(h('pre',null,body));d.appendChild(det);root.appendChild(d)}
   if(CFG.endpoint){btn.disabled=true;btn.textContent=T.sending;
    fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({_subject:sub,vrsta:set.label,odgovori:lines.join('\n'),ime:c.n,email:c.e,telefon:c.t,_replyto:c.e||undefined})}).then(function(r){if(!r.ok)throw 0;done(true)}).catch(function(){btn.disabled=false;btn.textContent=T.send;done(false)})}
@@ -84,7 +84,7 @@ document.addEventListener('submit',function(ev){var f=ev.target;if(!f.matches||!
 
 def gen_js2(sets, order, site_name, tone, cfg):
     return (JS2.replace("__SETS__", json.dumps(sets, ensure_ascii=False)).replace("__ORDER__", json.dumps(order, ensure_ascii=False))
-            .replace("__CFG__", json.dumps({"email": cfg["email"], "endpoint": cfg.get("form_endpoint", ""), "site": site_name, "info": infomode.on()}, ensure_ascii=False))
+            .replace("__CFG__", json.dumps({"email": cfg["email"] if cfg.get("show_contact", True) else "", "endpoint": cfg.get("form_endpoint", ""), "site": site_name, "info": infomode.on()}, ensure_ascii=False))
             .replace("__T__", json.dumps(dict(TONES[tone], **(infomode.INFO_TONES[tone] if infomode.on() else {})), ensure_ascii=False)))
 
 WIZ2_CSS = """

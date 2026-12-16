@@ -48,7 +48,26 @@ LEGAL_VI = (LEGAL_TI.replace("provjeri je li", "provjerite je li").replace("tvom
             .replace("tvoj kontakt", "vaš kontakt").replace("tvoje privole koju možeš", "vaše privole koju možete").replace("ostvaruješ", "ostvarujete"))
 
 
+LEGAL_NC_HEAD = ('<strong>Pravne informacije i status.</strong> Stranicu vodi obrt u osnivanju (Zagreb, Hrvatska); podaci o obrtu bit će objavljeni nakon upisa u obrtni registar. '
+                 '<strong>Ova je stranica isključivo informativne naravi.</strong> Vlasnik stranice trenutno nije upisan u registar zastupnika/posrednika u osiguranju '
+                 'koji vodi Hrvatska agencija za nadzor financijskih usluga (Hanfa); upis je u tijeku. Do upisa ne posredujemo u sklapanju ugovora o osiguranju, '
+                 'ne dajemo ponude, preporuke ni savjete o osiguranju, ne primamo uplate premije i ne zastupamo nijedno društvo za osiguranje. '
+                 'Sadržaj je opće naravi i ne predstavlja ponudu ni savjet; uvjeti, pokrića, isključenja i cijene ovise o odabranom društvu za osiguranje i utvrđuju se ugovorom o osiguranju. '
+                 'Prije sklapanja police provjeri je li prodavatelj upisan u registar Hanfa (hanfa.hr). ')
+LEGAL_NC_NODATA = 'Stranica ne prikuplja osobne podatke: odgovori u upitniku ostaju u tvom pregledniku i ne šalju se nama.<br>© {year}'
+LEGAL_NC_DATA = ('Odgovori u upitniku ostaju u tvom pregledniku i ne šalju se nama. Ako izričito odabereš obavijest o pokretanju usluge, koristimo samo tvoj kontakt i samo u tu svrhu, '
+                 'na temelju tvoje privole koju možeš opozvati u svakom trenutku, u skladu s Uredbom (EU) 2016/679 (GDPR); pravo na pristup, ispravak i brisanje ostvaruješ putem obrasca na ovoj stranici.<br>© {year}')
+
+
+def _vi(t):
+    return (t.replace("provjeri je li", "provjerite je li").replace("tvom pregledniku", "vašem pregledniku").replace("odabereš", "odaberete")
+            .replace("tvoj kontakt", "vaš kontakt").replace("tvoje privole koju možeš", "vaše privole koju možete").replace("ostvaruješ", "ostvarujete"))
+
+
 def legal(vi):
+    if not CFG.get("show_contact", True):
+        t = LEGAL_NC_HEAD + (LEGAL_NC_DATA if CFG.get("form_endpoint") else LEGAL_NC_NODATA)
+        return (_vi(t) if vi else t).format(year=datetime.date.today().year)
     t = LEGAL_VI if vi else LEGAL_TI
     return t.format(name=CFG["legal_name"], street=CFG["street"], city=CFG["city"], oib=CFG["oib"], hanfa=CFG["hanfa"], email=CFG["email"], year=datetime.date.today().year)
 
@@ -208,16 +227,38 @@ def _text_swap(html):
     return html
 
 
+def _strip_contact(raw):
+    """Makni telefon, e-poštu, adresu i contactPoint iz JSON-LD-a (kad stranica ne objavljuje kontakt)."""
+    import json as _j
+    try:
+        d = _j.loads(raw)
+    except Exception:
+        return raw
+    def walk(x):
+        if isinstance(x, dict):
+            for k in ("telephone", "email", "contactPoint"):
+                x.pop(k, None)
+            if isinstance(x.get("address"), dict) and x["address"].get("@type") == "PostalAddress":
+                x["address"] = {"@type": "PostalAddress", "addressLocality": CFG["city"], "addressCountry": "HR"}
+            for v in x.values(): walk(v)
+        elif isinstance(x, list):
+            for v in x: walk(v)
+    walk(d)
+    return _j.dumps(d, ensure_ascii=False)
+
+
 def finalize(html):
     """Primijeni na gotov HTML stranice (samo u info načinu)."""
     if not on():
         return html
     # poziv-traka na glavnoj: gumb vodi na e-poštu umjesto na upitnik
     html = re.sub(r'<button type="button" class="btn" data-open="poziv">([^<]*)</button>',
-                  lambda m: f'<a class="btn" href="mailto:{CFG["email"]}">{m.group(1)}</a>', html)
+                  lambda m: (f'<a class="btn" href="mailto:{CFG["email"]}">{m.group(1)}</a>' if CFG.get("show_contact", True) else f'<a class="btn" href="#ponuda">{m.group(1)}</a>'), html)
     # JSON-LD: nismo agencija
     html = html.replace('"@type": ["InsuranceAgency", "LocalBusiness"]', '"@type": "Organization"')
     html = html.replace(', "priceRange": "€"', '')
+    if not CFG.get("show_contact", True):
+        html = re.sub(r'(<script type="application/ld\+json">)(.*?)(</script>)', lambda m: m.group(1) + _strip_contact(m.group(2)) + m.group(3), html, flags=re.S)
     # pravni blok
     def _legal(m):
         vi = "ostvarujete" in m.group(0)

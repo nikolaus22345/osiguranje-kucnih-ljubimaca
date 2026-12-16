@@ -22,5 +22,6 @@
  "aktivne_stranice": [
   "ljubimci",
   "dronovi"
- ]
+ ],
+ "show_contact": false
 }

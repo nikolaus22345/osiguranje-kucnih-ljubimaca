@@ -95,10 +95,16 @@ def head2(site, title, desc, canon_url, kw, og_alt, pref, css, fonts, themecolor
 {css}</style>
 '''
 
+def has_contact():
+    return CFG.get("show_contact", True)
+
 def phone_link(cls="tel", label=True):
+    if not has_contact(): return ""
     return f'<a class="{cls}" href="tel:{CFG["phone_tel"]}" aria-label="Nazovi {e(CFG["phone_display"])}">{ui("phone")}<span class="n">{e(CFG["phone_display"])}</span></a>'
 
 def form_card(setkey, tone_note=""):
+    if not has_contact():
+        return f'<div class="quote wiz" id="ponuda" data-set="{setkey}" aria-live="polite"><noscript><h2>Upitnik</h2><p>Za upitnik je potreban JavaScript.</p></noscript></div>'
     return (f'<div class="quote wiz" id="ponuda" data-set="{setkey}" aria-live="polite"><noscript><h2>Zatraži ponudu</h2><p>Za slanje upita omogući JavaScript ili nas nazovi: '
             f'<a href="tel:{CFG["phone_tel"]}">{e(CFG["phone_display"])}</a> · <a href="mailto:{CFG["email"]}">{e(CFG["email"])}</a></p></noscript></div>')
 
@@ -111,17 +117,27 @@ def legal_html(pron="vi"):
             f'te ih ne dijelimo bez {cons}, u skladu s Uredbom (EU) 2016/679 (GDPR); pravo na pristup, ispravak i brisanje ostvaruješ e-poštom. Pritužbe: {e(CFG["email"])}.<br>© {datetime.date.today().year} {e(CFG["legal_name"])}'
             ).replace("ostvaruješ", "ostvaruješ" if pron == "ti" else "ostvarujete")
 
+def contact_col():
+    if not has_contact():
+        return f"<div><h3>Gdje smo</h3><p>{e(CFG['city'])}, Hrvatska<br>Upiti: preko upitnika na stranici</p></div>"
+    return (f"<div><h3>Kontakt</h3><p>{e(CFG['street'])}, {e(CFG['postal'])} {e(CFG['city'])}<br><a href=\"tel:{CFG['phone_tel']}\">{e(CFG['phone_display'])}</a><br>"
+            f"<a href=\"mailto:{CFG['email']}\">{e(CFG['email'])}</a><br>Pon–Pet 9–17 h</p></div>")
+
+def float_btn():
+    if not has_contact(): return ""
+    return f'<a class="btn float" href="tel:{CFG["phone_tel"]}" aria-label="Nazovi {e(CFG["phone_display"])}">{ui("phone")} Nazovi</a>'
+
 def footer2(site, cols_html, pron="vi", pref="", js_extra=""):
     return f'''</main>
 <footer><div class="wrap">
 <div class="fg">
 <div><h3>{e(site['name'])}</h3><p>{e(site['foot'])}</p></div>
-<div><h3>Kontakt</h3><p>{e(CFG['street'])}, {e(CFG['postal'])} {e(CFG['city'])}<br><a href="tel:{CFG['phone_tel']}">{e(CFG['phone_display'])}</a><br><a href="mailto:{CFG['email']}">{e(CFG['email'])}</a><br>Pon–Pet 9–17 h</p></div>
+{contact_col()}
 <div class="fl">{cols_html}</div>
 </div>
 <div class="legal" id="privatnost">{legal_html(pron)}</div>
 </div></footer>
-<a class="btn float" href="tel:{CFG['phone_tel']}" aria-label="Nazovi {e(CFG['phone_display'])}">{ui('phone')} Nazovi</a>
+{float_btn()}
 <script src="{pref}js/wizard.js" defer></script>
 {js_extra}</body></html>
 '''

@@ -51,3 +51,9 @@ U `src/config.json` promijeni `"mode": "info"` u `"mode": "live"`, upiši `hanfa
 - `docs/02-INFORMATIVNI-NACIN-I-HANFA.md` – što stranice smiju/ne smiju reći bez licence, što je promijenjeno, što provjeriti
 - `docs/03-DOMENE-I-KLJUCNE-RIJECI.md` – Semrush brojevi i preporuka domena
 - `docs/DIZAJN-BRIEF.md`, `docs/PLAN-I-MODEL.md` – dizajn i poslovni model
+
+
+## Stanje objave (16.12.2026.)
+- Hosting: **Vercel**, jedan projekt po stranici. Za ljubimce: *Root Directory* = `sites/ljubimci`, Framework Preset = *Other*, build command prazan. `vercel.json` je u svakoj `sites/<stranica>/` mapi (generira ga `src/v2.py`).
+- `config.json › show_contact: false` – stranice ne prikazuju telefon, e-poštu ni adresu (nema obrta/kontakata). Upitnik završava informativnim popisom; obrazac za obavijest pojavljuje se tek kad se u `form_endpoint` upiše adresa obrasca (Formspree, Web3Forms ili slično).
+- Nakon izmjena u `src/` pokreni `python3 niche2.py ljubimci dronovi` i commitaj promijenjene datoteke iz `sites/`.
